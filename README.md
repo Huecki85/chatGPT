@@ -29,4 +29,11 @@ Dieses öffentliche Repository enthält nur den Anwendungscode und keine Auditvo
 
 ## Vorschau / Veröffentlichung
 
-Die Website kann über GitHub Pages veröffentlicht werden. Der Workflow ist manuell und veröffentlicht nicht automatisch bei Änderungen. GitHub Pages ist öffentlich erreichbar; vor dem Ausführen des Workflows prüfen, ob eine öffentliche Nutzung für den Anwendungsfall passt.
+Der Workflow veröffentlicht nicht automatisch bei Änderungen. Für eine Veröffentlichung in GitHub Pages:
+
+1. Im Repository den Reiter **Actions** öffnen.
+2. **Publish audit app to GitHub Pages** auswählen.
+3. **Run workflow** starten.
+4. Nach erfolgreichem Lauf die bereitgestellte Seiten-URL im Workflow-Ergebnis öffnen.
+
+Die GitHub-Pages-Seite dieses öffentlichen Repositorys ist öffentlich erreichbar. Quelldateien und Vorlagen werden trotzdem nur im Browser verarbeitet und nicht hochgeladen.
