@@ -241,7 +241,7 @@
         let postalCity=findLabel(text,["PLZ / Ort / Land","PLZ / Ort","Postleitzahl und Ort"])||findByPattern(text,[/\b(\d{5}\s+[A-ZÄÖÜ][^\n|,;]{2,60})/]);
         postalCity=postalCity.replace(/\s*\/\s*(?:Deutschland|Germany).*$/i,"").trim();
         const contact=findLabel(text,["Ansprechpartner","Ansprechpartner/in","Kontaktperson","Kontakt","Kundenkontakt"]);
-        const orderNo=findByPattern(text,[/(?:(?:Aktuelle\s+)?Auftragsnummer|Auftrags-?Nr\.?|Auftrag\s*(?:Nr\.?|Nummer|No\.?)|Bestellnummer)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const orderNo=findByPattern(text,[/(?:(?:Aktuelle\s+)?Auftragsnummer|Auftrags-?Nr\.?|Auftrag\s*(?:Nr\.?|Nummer|No\.?)|Bestellnummer)\s*[:=|]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
         const isoRow=text.match(/(\d{10,12})\s+(\d{7,9})\s+(?:ISMS|ISO(?:\/IEC)?)/i);
         const zaRow=text.match(/(\d{10,12})\s+(\d{7,9})\s+BNetzA/i);
         const latestIso=Array.from(text.matchAll(/Audit\s*(?:\|\s*)?(\d{7,9})\s*[-–]\s*(?:ISMS|ISO(?:\/IEC)?)/ig)).pop();
@@ -353,6 +353,7 @@
         if(/geltungsbereich|anwendungsbereich|scope/.test(n))return "scope";
         if(/leitender auditor|lead auditor/.test(n))return "leadAuditor";
         if(/auditteam/.test(n))return "auditTeam";
+        if(/plz|postleitzahl/.test(n))return "postalCity";
         if(/telefon|phone/.test(n))return "phone";
         if(/e.?mail/.test(n))return "email";
         if(/straße|strasse|anschrift|adresse/.test(n))return "street";
@@ -403,10 +404,18 @@
       function addHeaderLine(doc,values){
         const root=doc.documentElement;
         if(!root)return false;
-        const line=makeHeaderLine(values);
-        if(!line)return false;
+        const full=makeHeaderLine(values);
+        if(!full)return false;
         const existing=Array.from(doc.getElementsByTagNameNS(W,"p")).map(paragraphText).join(" ");
-        if(existing.includes(line))return false;
+        const parts=[];
+        if(values.organization&&!existing.includes(values.organization))parts.push(values.organization);
+        if(values.auditNo&&!existing.includes(values.auditNo))parts.push("Audit: "+values.auditNo);
+        if(document.getElementById("isBNetzA").checked&&selectedBnetzaType()&&!existing.includes("BNetzA "+selectedBnetzaType()))parts.push("BNetzA "+selectedBnetzaType());
+        if(values.bnetzaNo&&!existing.includes(values.bnetzaNo))parts.push("BNetzA-Audit: "+values.bnetzaNo);
+        if(values.bnetzaCertNo&&!existing.includes(values.bnetzaCertNo))parts.push("BNetzA-Zertifikat: "+values.bnetzaCertNo);
+        if(values.orderNo&&!existing.includes(values.orderNo))parts.push("Auftrag: "+values.orderNo);
+        if(!parts.length)return false;
+        const line=parts.join("  |  ");
         const p=doc.createElementNS(W,"w:p");
         const pPr=doc.createElementNS(W,"w:pPr");
         const jc=doc.createElementNS(W,"w:jc");jc.setAttributeNS(W,"w:val","left");pPr.appendChild(jc);p.appendChild(pPr);
