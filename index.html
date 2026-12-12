@@ -121,6 +121,10 @@
           <label class="radio"><input type="radio" name="bnetzaType" value="1b"> 1b</label>
           <label class="radio"><input type="radio" name="bnetzaType" value="both"> 1a und 1b</label>
         </div>
+        <div class="fields" style="margin-top:13px">
+          <div class="field"><label for="bnetzaNo">BNetzA-Auditnummer</label><input id="bnetzaNo" placeholder="Auditnummer BNetzA"><div class="origin"></div></div>
+          <div class="field"><label for="bnetzaCertNo">BNetzA-Zertifikatsnummer</label><input id="bnetzaCertNo" placeholder="Zertifikatsnummer BNetzA"><div class="origin"></div></div>
+        </div>
       </div>
       <div class="upload" style="margin-top:15px">
         <label for="templateFiles">Leere Auditvorlagen auswählen <span class="req">*</span></label>
@@ -150,7 +154,7 @@
   <script>
     (function(){
       "use strict";
-      const fieldIds=["organization","street","postalCity","contact","email","phone","orderNo","auditNo","certificateNo","auditDate","leadAuditor","auditTeam","scope"];
+      const fieldIds=["organization","street","postalCity","contact","email","phone","orderNo","auditNo","certificateNo","bnetzaNo","bnetzaCertNo","auditDate","leadAuditor","auditTeam","scope"];
       const sourceIds=["orderFile","customerFile","calculationFile"];
       const sources={};
       const templateInput=document.getElementById("templateFiles");
@@ -239,9 +243,11 @@
         const auditNo=findByPattern(text,[/(?:Auditnummer|Audit-?Nr\.?|Audit\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
         const certificateNo=findByPattern(text,[/(?:Zertifikatsnummer|Zertifikat-?Nr\.?|Zertifikat\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
         const auditDate=findByPattern(text,[/(?:Audit(?:termin|datum)|Prüf(?:termin|datum)|Termin)\s*[:=]?\s*(\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})/i]);
+        const bnetzaNo=findByPattern(text,[/(?:BNetzA|IT.?Sicherheitskatalog)[^\n|]{0,40}(?:Auditnummer|Audit-?Nr\.?|ZA-?Nr\.?)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i,/(?:Auditnummer|Audit-?Nr\.?)\s*\(ZA\)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const bnetzaCertNo=findByPattern(text,[/(?:BNetzA|IT.?Sicherheitskatalog)[^\n|]{0,40}Zertifikat(?:snummer|-?Nr\.?)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
         const leadAuditor=findLabel(text,["Leitender Auditor","Lead Auditor","Auditor"]);
         const scope=findLabel(text,["Geltungsbereich","Anwendungsbereich","Scope"]);
-        return {organization:company,street:street,postalCity:postalCity,contact:contact,email:email,phone:phone,orderNo:orderNo,auditNo:auditNo,certificateNo:certificateNo,auditDate:auditDate,leadAuditor:leadAuditor,scope:scope};
+        return {organization:company,street:street,postalCity:postalCity,contact:contact,email:email,phone:phone,orderNo:orderNo,auditNo:auditNo,certificateNo:certificateNo,bnetzaNo:bnetzaNo,bnetzaCertNo:bnetzaCertNo,auditDate:auditDate,leadAuditor:leadAuditor,scope:scope};
       }
       function sourceLabel(id){
         return id==="orderFile"?"Beauftragung":id==="customerFile"?"Kundeninformation":"Kalkulation";
@@ -305,12 +311,11 @@
 
       const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
       const XML="http://www.w3.org/XML/1998/namespace";
-      const placeholders={organization:"organization",street:"street",postalCity:"postalCity",contact:"contact",email:"email",phone:"phone",orderNo:"orderNo",auditNo:"auditNo",certificateNo:"certificateNo",auditDate:"auditDate",leadAuditor:"leadAuditor",auditTeam:"auditTeam",scope:"scope"};
+      const placeholders={organization:"organization",street:"street",postalCity:"postalCity",contact:"contact",email:"email",phone:"phone",orderNo:"orderNo",auditNo:"auditNo",certificateNo:"certificateNo",bnetzaNo:"bnetzaNo",bnetzaCertNo:"bnetzaCertNo",auditDate:"auditDate",leadAuditor:"leadAuditor",auditTeam:"auditTeam",scope:"scope"};
       function dataValues(){
         const o={};fieldIds.forEach(id=>o[id]=inputText(id));
-        o.bnetzaNo="";
-        o.zaAuditNo="";
-        o.bnetzaCertNo="";
+        o.bnetzaNo=inputText("bnetzaNo");
+        o.bnetzaCertNo=inputText("bnetzaCertNo");
         return o;
       }
       function paragraphText(p){
@@ -330,7 +335,8 @@
       }
       function labelField(label){
         const n=label.toLowerCase().replace(/[.:]/g,"").replace(/\s+/g," ").trim();
-        if(/bnetza|it-sicherheitskatalog|audits?\s*\(za\)|audit\s*za/.test(n))return "auditNo";
+        if(/bnetza/.test(n)&&/zertifikat/.test(n))return "bnetzaCertNo";
+        if(/bnetza|it-sicherheitskatalog|audits?\s*\(za\)|audit\s*za/.test(n))return "bnetzaNo";
         if(/organisation|unternehmen|firma|kunde/.test(n))return "organization";
         if(/auftragsnummer|auftrags.?nr|auftrag\s*(nummer|nr)/.test(n))return "orderNo";
         if(/zertifikatsnummer|zertifikat\s*(nummer|nr)/.test(n))return "certificateNo";
@@ -381,7 +387,8 @@
         const parts=[];
         if(values.organization)parts.push(values.organization);
         if(values.auditNo)parts.push("Audit: "+values.auditNo);
-        if(document.getElementById("isBNetzA").checked&&selectedBnetzaType())parts.push("BNetzA "+selectedBnetzaType());
+        if(document.getElementById("isBNetzA").checked&&selectedBnetzaType())parts.push("BNetzA "+selectedBnetzaType()+(values.bnetzaNo?": "+values.bnetzaNo:""));
+        if(document.getElementById("isBNetzA").checked&&values.bnetzaCertNo)parts.push("BNetzA-Zertifikat: "+values.bnetzaCertNo);
         if(values.orderNo)parts.push("Auftrag: "+values.orderNo);
         return parts.join("  |  ");
       }
@@ -406,17 +413,76 @@
         if(doc.getElementsByTagName("parsererror").length)throw new Error("DOCX-XML konnte nicht gelesen werden.");
         return doc;
       }
+      async function addHeaderPart(zip,values){
+        const REL="http://schemas.openxmlformats.org/package/2006/relationships";
+        const CT="http://schemas.openxmlformats.org/package/2006/content-types";
+        const R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        const relPath="word/_rels/document.xml.rels";
+        let relDoc;
+        if(zip.file(relPath))relDoc=parseXml(await zip.file(relPath).async("string"));
+        else relDoc=parseXml('<Relationships xmlns="'+REL+'"></Relationships>');
+        const usedIds=Array.from(relDoc.getElementsByTagNameNS(REL,"Relationship")).map(x=>x.getAttribute("Id"));
+        let num=1;while(usedIds.includes("rId"+num))num++;
+        const rid="rId"+num;
+        let partNum=1,headerName="word/header"+partNum+".xml";
+        while(zip.file(headerName)){partNum++;headerName="word/header"+partNum+".xml";}
+        const rel=relDoc.createElementNS(REL,"Relationship");
+        rel.setAttribute("Id",rid);
+        rel.setAttribute("Type",R+"/header");
+        rel.setAttribute("Target","header"+partNum+".xml");
+        relDoc.documentElement.appendChild(rel);
+        zip.file(relPath,new XMLSerializer().serializeToString(relDoc));
+        const types=parseXml(await zip.file("[Content_Types].xml").async("string"));
+        const override=types.createElementNS(CT,"Override");
+        override.setAttribute("PartName","/"+headerName);
+        override.setAttribute("ContentType","application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml");
+        types.documentElement.appendChild(override);
+        zip.file("[Content_Types].xml",new XMLSerializer().serializeToString(types));
+        const header=parseXml('<w:hdr xmlns:w="'+W+'"><w:p/></w:hdr>');
+        addHeaderLine(header,values);
+        zip.file(headerName,new XMLSerializer().serializeToString(header));
+        return rid;
+      }
+      function attachHeaderToSections(doc,rid){
+        const R="http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        let sections=Array.from(doc.getElementsByTagNameNS(W,"sectPr"));
+        if(!sections.length){
+          let body=doc.getElementsByTagNameNS(W,"body")[0];
+          if(!body){body=doc.createElementNS(W,"w:body");doc.documentElement.appendChild(body);}
+          const sect=doc.createElementNS(W,"w:sectPr");body.appendChild(sect);sections=[sect];
+        }
+        sections.forEach(section=>{
+          const refs=Array.from(section.getElementsByTagNameNS(W,"headerReference"));
+          if(refs.some(ref=>ref.getAttributeNS(W,"type")==="default"))return;
+          const ref=doc.createElementNS(W,"w:headerReference");
+          ref.setAttributeNS(W,"w:type","default");
+          ref.setAttributeNS(R,"r:id",rid);
+          section.insertBefore(ref,section.firstChild);
+        });
+      }
       async function editDocx(file,values){
         const zip=await JSZip.loadAsync(file);
-        let fieldCount=0,headerCount=0;
+        let fieldCount=0,headerCount=0,mainDoc=null;
         const names=Object.keys(zip.files).filter(n=>/^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
         for(const name of names){
           const fileEntry=zip.file(name);if(!fileEntry)continue;
-          const doc=parseXml(await fileEntry.async("string"));
+          const original=await fileEntry.async("string");
+          const doc=parseXml(original);
           fieldCount+=replaceParagraphTokens(doc,values);
           fieldCount+=fillTableRows(doc,values);
           if(/^word\/header\d*\.xml$/.test(name)&&addHeaderLine(doc,values))headerCount++;
-          zip.file(name,new XMLSerializer().serializeToString(doc));
+          const serialized=new XMLSerializer().serializeToString(doc);
+          if(/^word\/document\.xml$/.test(name))mainDoc=doc;
+          if(/^word\/header\d*\.xml$/.test(name)&&serialized!==original)headerCount=Math.max(headerCount,1);
+          zip.file(name,serialized);
+        }
+        if(!mainDoc)throw new Error("Die Vorlage enthält kein Word-Hauptdokument.");
+        const hasHeader=Object.keys(zip.files).some(n=>/^word\/header\d*\.xml$/.test(n));
+        if(!hasHeader){
+          const rid=await addHeaderPart(zip,values);
+          attachHeaderToSections(mainDoc,rid);
+          zip.file("word/document.xml",new XMLSerializer().serializeToString(mainDoc));
+          headerCount++;
         }
         return {zip:zip,filled:fieldCount,headers:headerCount};
       }
