@@ -232,13 +232,13 @@
         const email=(text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]||"";
         const phone=(text.match(/(?:\+49|0)\s?[\d ()\/.-]{7,}/)||[])[0]||"";
         const company=findLabel(text,["Organisation","Unternehmen","Firma","Kunde","Auftraggeber","Zertifizierungsorganisation"]);
-        const street=findByPattern(text,[/(?:Straße|Strasse|Anschrift|Adresse)\\s*[:=]?\\s*([^\\n|,]{3,80}(?:\\s+\\d+[a-zA-Z]?)?)/i]);
-        const postalCity=findByPattern(text,[/\\b(\\d{5}\\s+[A-ZÄÖÜ][^\\n|,;]{2,60})/]);
+        const street=findByPattern(text,[/(?:Straße|Strasse|Anschrift|Adresse)\s*[:=]?\s*([^\n|,]{3,80}(?:\s+\d+[a-zA-Z]?)?)/i]);
+        const postalCity=findByPattern(text,[/\b(\d{5}\s+[A-ZÄÖÜ][^\n|,;]{2,60})/]);
         const contact=findLabel(text,["Ansprechpartner","Ansprechpartner/in","Kontaktperson","Kontakt","Kundenkontakt"]);
-        const orderNo=findByPattern(text,[/(?:Auftragsnummer|Auftrags-?Nr\\.?|Auftrag\\s*(?:Nr\\.?|Nummer|No\\.?)|Bestellnummer)\\s*[:=]?\\s*([A-Z0-9][A-Z0-9\\/-]{4,})/i]);
-        const auditNo=findByPattern(text,[/(?:Auditnummer|Audit-?Nr\\.?|Audit\\s*(?:Nummer|Nr\\.?))\\s*[:=]?\\s*([A-Z0-9][A-Z0-9\\/-]{4,})/i]);
-        const certificateNo=findByPattern(text,[/(?:Zertifikatsnummer|Zertifikat-?Nr\\.?|Zertifikat\\s*(?:Nummer|Nr\\.?))\\s*[:=]?\\s*([A-Z0-9][A-Z0-9\\/-]{4,})/i]);
-        const auditDate=findByPattern(text,[/(?:Audit(?:termin|datum)|Prüf(?:termin|datum)|Termin)\\s*[:=]?\\s*(\\d{1,2}[.\\/-]\\d{1,2}[.\\/-]\\d{2,4})/i]);
+        const orderNo=findByPattern(text,[/(?:Auftragsnummer|Auftrags-?Nr\.?|Auftrag\s*(?:Nr\.?|Nummer|No\.?)|Bestellnummer)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const auditNo=findByPattern(text,[/(?:Auditnummer|Audit-?Nr\.?|Audit\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const certificateNo=findByPattern(text,[/(?:Zertifikatsnummer|Zertifikat-?Nr\.?|Zertifikat\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const auditDate=findByPattern(text,[/(?:Audit(?:termin|datum)|Prüf(?:termin|datum)|Termin)\s*[:=]?\s*(\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})/i]);
         const leadAuditor=findLabel(text,["Leitender Auditor","Lead Auditor","Auditor"]);
         const scope=findLabel(text,["Geltungsbereich","Anwendungsbereich","Scope"]);
         return {organization:company,street:street,postalCity:postalCity,contact:contact,email:email,phone:phone,orderNo:orderNo,auditNo:auditNo,certificateNo:certificateNo,auditDate:auditDate,leadAuditor:leadAuditor,scope:scope};
@@ -344,7 +344,7 @@
         if(/straße|strasse|anschrift|adresse/.test(n))return "street";
         return "";
       }
-      function emptyValue(s){return !s||/^(leer|offen|n\.?a\.?|nicht angegeben|[-–—_.]+|\\[.*\\])$/i.test(s.trim());}
+      function emptyValue(s){return !s||/^(leer|offen|n\.?a\.?|nicht angegeben|[-–—_.]+|\[.*\])$/i.test(s.trim());}
       function replaceParagraphTokens(doc,values){
         let changed=0;
         Array.from(doc.getElementsByTagNameNS(W,"p")).forEach(p=>{
@@ -438,10 +438,10 @@
         }
         return true;
       }
-      function safeName(s){return s.replace(/[\\/:*?"<>|]+/g,"_").replace(/\\s+/g," ").trim()||"Auditunterlagen";}
+      function safeName(s){return String(s||"Auditunterlagen").replace(/[\/:*?"<>|]+/g,"_").replace(/\s+/g," ").trim()||"Auditunterlagen";}
       function extension(s){const i=s.lastIndexOf(".");return i<0?"":s.slice(i+1).toLowerCase();}
       function uniquePath(zip,name,used){
-        const path=name.replace(/^[/\\\\]+/,"");
+        const path=name.replace(/^\/+/, "");
         if(!used.has(path)){used.add(path);return path;}
         const dot=path.lastIndexOf(".");
         let n=2,candidate="";
