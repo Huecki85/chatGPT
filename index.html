@@ -232,22 +232,30 @@
         for(const re of patterns){const m=text.match(re);if(m&&m[1])return clean(m[1]);}
         return "";
       }
-      function extractFacts(text){
+      function extractFacts(text,sourceId){
         const email=(text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)||[])[0]||"";
         const phone=(text.match(/(?:\+49|0)\s?[\d ()\/.-]{7,}/)||[])[0]||"";
-        const company=findLabel(text,["Organisation","Unternehmen","Firma","Kunde","Auftraggeber","Zertifizierungsorganisation"]);
-        const street=findByPattern(text,[/(?:Straße|Strasse|Anschrift|Adresse)\s*[:=]?\s*([^\n|,]{3,80}(?:\s+\d+[a-zA-Z]?)?)/i]);
-        const postalCity=findByPattern(text,[/\b(\d{5}\s+[A-ZÄÖÜ][^\n|,;]{2,60})/]);
+        const company=findLabel(text,["Name der Organisation","Organisation","Unternehmen","Firma","Anschrift Kunde","Kunde","Auftraggeber","Zertifizierungsorganisation"]);
+        const addressBlock=text.match(/Anschrift Kunde:?\s*[^\n]*\n\s*([^\n]+)\n\s*(\d{5}\s+[^\n]+)/i);
+        const street=findLabel(text,["Straße","Strasse"])||(addressBlock?clean(addressBlock[1]):"");
+        let postalCity=findLabel(text,["PLZ / Ort / Land","PLZ / Ort","Postleitzahl und Ort"])||findByPattern(text,[/\b(\d{5}\s+[A-ZÄÖÜ][^\n|,;]{2,60})/]);
+        postalCity=postalCity.replace(/\s*\/\s*(?:Deutschland|Germany).*$/i,"").trim();
         const contact=findLabel(text,["Ansprechpartner","Ansprechpartner/in","Kontaktperson","Kontakt","Kundenkontakt"]);
-        const orderNo=findByPattern(text,[/(?:Auftragsnummer|Auftrags-?Nr\.?|Auftrag\s*(?:Nr\.?|Nummer|No\.?)|Bestellnummer)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
-        const auditNo=findByPattern(text,[/(?:Auditnummer|Audit-?Nr\.?|Audit\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
-        const certificateNo=findByPattern(text,[/(?:Zertifikatsnummer|Zertifikat-?Nr\.?|Zertifikat\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
-        const auditDate=findByPattern(text,[/(?:Audit(?:termin|datum)|Prüf(?:termin|datum)|Termin)\s*[:=]?\s*(\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})/i]);
-        const bnetzaNo=findByPattern(text,[/(?:BNetzA|IT.?Sicherheitskatalog)[^\n|]{0,40}(?:Auditnummer|Audit-?Nr\.?|ZA-?Nr\.?)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i,/(?:Auditnummer|Audit-?Nr\.?)\s*\(ZA\)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
-        const bnetzaCertNo=findByPattern(text,[/(?:BNetzA|IT.?Sicherheitskatalog)[^\n|]{0,40}Zertifikat(?:snummer|-?Nr\.?)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
-        const leadAuditor=findLabel(text,["Leitender Auditor","Lead Auditor","Auditor"]);
+        const orderNo=findByPattern(text,[/(?:(?:Aktuelle\s+)?Auftragsnummer|Auftrags-?Nr\.?|Auftrag\s*(?:Nr\.?|Nummer|No\.?)|Bestellnummer)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const isoRow=text.match(/(\d{10,12})\s+(\d{7,9})\s+(?:ISMS|ISO(?:\/IEC)?)/i);
+        const zaRow=text.match(/(\d{10,12})\s+(\d{7,9})\s+BNetzA/i);
+        const latestIso=Array.from(text.matchAll(/Audit\s*(?:\|\s*)?(\d{7,9})\s*[-–]\s*(?:ISMS|ISO(?:\/IEC)?)/ig)).pop();
+        const latestZa=Array.from(text.matchAll(/Audit\s*(?:\|\s*)?(\d{7,9})\s*[-–]\s*BNetzA/ig)).pop();
+        const auditNo=(sourceId==="orderFile"&&isoRow?isoRow[2]:"")||(latestIso?latestIso[1]:"")||findByPattern(text,[/(?:Auditnummer|Audit-?Nr\.?|Audit\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const certificateNo=(sourceId==="orderFile"&&isoRow?isoRow[1]:"")||findByPattern(text,[/(?:Zertifikatsnummer|Zertifikat-?Nr\.?|Zertifikat\s*(?:Nummer|Nr\.?))\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const auditDate=sourceId==="orderFile"?findByPattern(text,[/Audit\s+spätestens\s+am\s*[:=]?\s*(\d{1,2}[.\/-]\d{1,2}[.\/-]\d{2,4})/i]):"";
+        const bnetzaNo=(sourceId==="orderFile"&&zaRow?zaRow[2]:"")||(latestZa?latestZa[1]:"")||findByPattern(text,[/(?:BNetzA|IT.?Sicherheitskatalog)[^\n|]{0,40}(?:Auditnummer|Audit-?Nr\.?|ZA-?Nr\.?)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i,/(?:Auditnummer|Audit-?Nr\.?)\s*\(ZA\)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const bnetzaCertNo=(sourceId==="orderFile"&&zaRow?zaRow[1]:"")||findByPattern(text,[/(?:BNetzA|IT.?Sicherheitskatalog)[^\n|]{0,40}Zertifikat(?:snummer|-?Nr\.?)\s*[:=]?\s*([A-Z0-9][A-Z0-9\/-]{4,})/i]);
+        const leadAuditor=findLabel(text,["Auditteamleiter/Prüfer","Auditteamleiter (Auditor 1)","Auditteamleiter","Leitender Auditor","Lead Auditor"]);
+        const auditor2=findLabel(text,["Auditor-2","Co-Auditor (Auditor 2)","Co-Auditor"]);
+        const auditTeam=[leadAuditor,auditor2].filter(Boolean).join(", ");
         const scope=findLabel(text,["Geltungsbereich","Anwendungsbereich","Scope"]);
-        return {organization:company,street:street,postalCity:postalCity,contact:contact,email:email,phone:phone,orderNo:orderNo,auditNo:auditNo,certificateNo:certificateNo,bnetzaNo:bnetzaNo,bnetzaCertNo:bnetzaCertNo,auditDate:auditDate,leadAuditor:leadAuditor,scope:scope};
+        return {organization:company,street:street,postalCity:postalCity,contact:contact,email:email,phone:phone,orderNo:orderNo,auditNo:auditNo,certificateNo:certificateNo,bnetzaNo:bnetzaNo,bnetzaCertNo:bnetzaCertNo,auditDate:auditDate,leadAuditor:leadAuditor,auditTeam:auditTeam,scope:scope};
       }
       function sourceLabel(id){
         return id==="orderFile"?"Beauftragung":id==="customerFile"?"Kundeninformation":"Kalkulation";
@@ -283,7 +291,7 @@
         if(!file){delete sources[id];renderSources();return;}
         sources[id]={name:file.name,loading:true};
         renderSources();
-        try{const text=await readSource(file);sources[id]={name:file.name,facts:extractFacts(text)};fillSuggested();}
+        try{const text=await readSource(file);sources[id]={name:file.name,facts:extractFacts(text,id)};fillSuggested();}
         catch(e){sources[id]={name:file.name,error:e.message};}
         renderSources();
       }));
