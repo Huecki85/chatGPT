@@ -222,7 +222,7 @@
       }
       function findLabel(text,labels){
         const alternatives=labels.map(escapeRegExp).join("|");
-        const re=new RegExp("(?:^|[\\n|])\\s*(?:"+alternatives+")\\s*(?:[:=\\-]\\s*|\\s{1,})?([^\\n|]{2,120})","im");
+        const re=new RegExp("(?:^|[\\n|])\\s*(?:"+alternatives+")\\s*(?:[:=\\-]\\s*|\\|\\s*|\\s{1,})?([^\\n|]{2,120})","im");
         const m=text.match(re);
         if(!m)return "";
         const value=clean(m[1]).replace(/^(?:leer|nicht angegeben|n\.a\.|—|-)\s*/i,"");
